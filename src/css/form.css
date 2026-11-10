@@ -7,7 +7,7 @@ input, textarea {
 }
 
 textarea {
-    min-height: 500px;
+    min-height: 300px;
 }
 
 .button-row {

@@ -165,6 +165,7 @@ function rerenderProjects(projectsContainer: HTMLElement) {
 }
 
 export async function renderPortfolioHome(container: HTMLElement) {
+  document.title = "Ryan Montville";
   container.innerHTML = htmlContent;
   const projectContainer = document.getElementById("projects") as HTMLElement;
   await renderIntroCard();

@@ -12,6 +12,7 @@ import { goToLink } from './services/goto.service';
 import { renderNotFoundPage } from './views/notFound.view';
 import { renderP4aPfp } from './views/p4apfp.view';
 import { state } from './modules/state.module';
+import { renderContactForm } from './views/contact';
 
 const appElement = document.getElementById('app') as HTMLDivElement;
 
@@ -44,11 +45,12 @@ async function initApp() {
   }
 
   const adventureBlogLink = createLink({ href: "https://disney.ryanmontville.com/", linkText: "My Adventure Blog", external: false });
+  const contactLink = createLink({href: "/contact", linkText: "Contact", external: false});
   adventureBlogLink.setAttribute('data-external', '');
   // const githubLink = createLink({ href: "https://github.com/RyanMontville", linkText: "GitHub", external: true });
   // const linkedinLink = createLink({ href: "https://www.linkedin.com/in/ryanmontville/", linkText: "LinkedIn", external: true });
   // const instagramLink = createLink({ href: "https://www.instagram.com/ryanmontville/", linkText: "Instagram", external: true });
-  nav.append(adventureBlogLink);
+  nav.append(adventureBlogLink, contactLink);
 
   const headerImg = document.createElement("img") as HTMLImageElement;
   headerImg.src = "https://raw.githubusercontent.com/RyanMontville/ryanmontville.github.io/main/images/main.png";
@@ -105,6 +107,10 @@ async function initApp() {
   // Routes
   router.addRoute('/', () => {
     renderPortfolioHome(appElement);
+  });
+
+  router.addRoute("/contact", () => {
+    renderContactForm(appElement);
   });
 
   router.addRoute("/portfolio", () => {
