@@ -12,11 +12,11 @@ export async function renderPublicPageView(container: HTMLElement, pageId: strin
     container.appendChild(loadingMain);
 
     try {
-        const main = document.createElement("main");
+        //const main = document.createElement("main");
         const page = state.pages?.find(page => page.id === pageId);
         if (page) {
             document.title = `${page.title} | Ryan Montville`;
-            const pageTitle = makeElement("h2", null, null, page.title);
+            const pageTitle = makeElement("h2", null, "center", page.title);
             const pageContent = makeElement("div", "page-content", null, null);
             pageContent.innerHTML = page.content;
             const screenshots = pageContent.querySelectorAll<HTMLElement>(".screenshot-placeholder");
@@ -34,16 +34,16 @@ export async function renderPublicPageView(container: HTMLElement, pageId: strin
                     }
                   }
                 });
-            main.append(pageTitle, pageContent);
+            container.append(pageTitle, pageContent);
             if (state.currentRole === "admin") {
                 const editPageBtn = createButton("Edit page", "button", "edit-btn", "", "edit");
                 editPageBtn.addEventListener("click", () => router.navigateTo(`/${pageId}/edit`));
-                main.appendChild(editPageBtn);
+                container.appendChild(editPageBtn);
             }
             const lastUpdated = makeElement("p", null, "center", `Last updated: ${formatDate(page.updatedAt, true)}`);
-            main.appendChild(lastUpdated);
+            container.appendChild(lastUpdated);
             loadingMain.remove();
-            container.appendChild(main);
+            //container.appendChild(main);
         } else {
           renderNotFoundPage(container, pageId);
         }
