@@ -1,6 +1,6 @@
 import { router } from './router';
 import { renderPortfolioHome } from './views/portfolio.view';
-import { renderPageEditor, renderProjectEditor } from './views/editor.view';
+import { renderBlogPostEditor, renderPageEditor, renderProjectEditor } from './views/editor.view';
 import { auth } from './services/firebase/firebase';
 import { createLink, createMessage, makeElement } from './modules/utils.module';
 import { getUserRole, logoutUser, loginWithGoogle } from './services/firebase/authService';
@@ -13,30 +13,29 @@ import { renderNotFoundPage } from './views/notFound.view';
 import { renderP4aPfp } from './views/p4apfp.view';
 import { state } from './modules/state.module';
 import { renderContactForm } from './views/contact';
+import { renderBlog } from './views/blog.view';
+import { renderBlogPost } from './views/blogPost.view';
 
 const appElement = document.getElementById('app') as HTMLDivElement;
 
-async function initApp() {
-  await auth.authStateReady();
-  state.setCurrentUser(auth.currentUser);
-  const urlParams = new URLSearchParams(window.location.search);
-  const gotToParam = urlParams.get('goto');
-  if (gotToParam) {
-    await goToLink(gotToParam);
-  }
+function isBlogRoute(pathname: string): boolean {
+    const cleanPath = pathname.replace(/\/+$/, "") || "/";
+    return (
+        cleanPath === "/blog" ||
+        /^\/blog\/[^/]+$/.test(cleanPath) ||
+        /^\/blog\/[^/]+\/edit$/.test(cleanPath)
+    );
+}
 
-  // Header setup
-  const headerElement = document.querySelector("header") as HTMLElement;
+function buildNav(): HTMLElement {
   const nav = document.createElement("nav");
+
   const portfolioLink = makeElement("a", null, null, "Portfolio");
   portfolioLink.addEventListener("click", () => router.navigateTo("/"));
   nav.appendChild(portfolioLink);
 
-  if (!state.pages) {
-    state.setPages(await getAllPages())
-  }
   if (state.pages) {
-    state.pages.map((page) => {
+    state.pages.forEach((page) => {
       if (page.navLink) {
         const pageLink = createLink({ href: `/${page.id}`, linkText: page.title, external: false });
         nav.appendChild(pageLink);
@@ -44,38 +43,97 @@ async function initApp() {
     });
   }
 
-  const adventureBlogLink = createLink({ href: "https://disney.ryanmontville.com/", linkText: "My Adventure Blog", external: false });
-  const contactLink = createLink({href: "/contact", linkText: "Contact", external: false});
-  adventureBlogLink.setAttribute('data-external', '');
-  // const githubLink = createLink({ href: "https://github.com/RyanMontville", linkText: "GitHub", external: true });
-  // const linkedinLink = createLink({ href: "https://www.linkedin.com/in/ryanmontville/", linkText: "LinkedIn", external: true });
-  // const instagramLink = createLink({ href: "https://www.instagram.com/ryanmontville/", linkText: "Instagram", external: true });
+  const adventureBlogLink = makeElement("a", null, null, "My Adventure Blog");
+  adventureBlogLink.addEventListener("click", () => router.navigateTo("/blog"));
+  const contactLink = createLink({ href: "/contact", linkText: "Contact", external: false });
+
   nav.append(adventureBlogLink, contactLink);
+  return nav;
+}
+
+function renderHeader(pathname: string = window.location.pathname): void {
+  const headerElement = document.querySelector("header") as HTMLElement | null;
+  if (!headerElement) return;
+
+  headerElement.innerHTML = "";
+
+  const blogMode = isBlogRoute(pathname);
+  const nav = buildNav();
+  nav.className = blogMode ? "blog-nav" : "main-nav";
 
   const headerImg = document.createElement("img") as HTMLImageElement;
-  headerImg.src = "https://raw.githubusercontent.com/RyanMontville/ryanmontville.github.io/main/images/main.png";
-  const headerH1 = makeElement("h1", null, null, "Ryan Montville");
-  headerElement.append(nav, headerImg, headerH1);
+  headerImg.src = blogMode
+    ? "https://raw.githubusercontent.com/RyanMontville/blog-assets/refs/heads/main/mab-badge.png"
+    : "https://raw.githubusercontent.com/RyanMontville/ryanmontville.github.io/main/images/main.png";
+  headerImg.className = blogMode ? "blog-logo" : "main-logo";
 
-  const closeMobileNav = () => {
-    body.classList.remove('no-scroll-fixed');
-    mobileNavToggle.classList.remove('active');
-    nav.classList.remove('active');
-  };
+  const headerH1 = makeElement(
+    "h1",
+    null,
+    blogMode ? "blog-h1" : "main-h1",
+    blogMode ? "My Adventure Blog" : "Ryan Montville"
+  );
 
-  const mobileNavToggle = document.getElementById('mobile-nav-toggle') as HTMLElement;
-  const body = document.querySelector('body') as HTMLElement;
-  mobileNavToggle.addEventListener('click', () => {
-    body.classList.toggle('no-scroll-fixed');
-    mobileNavToggle.classList.toggle('active');
-    nav.classList.toggle('active');
+  headerElement.style.backgroundColor = blogMode ? "var(--yellow)" : "var(--header-background)";
+
+  headerElement.append(nav, headerImg);
+
+  if (blogMode) {
+    const blogTitle = makeElement("div", null, "site-title-text", null);
+    const blogH2 = makeElement("H2", null, "blog-h2", "Ryan Montville");
+    blogTitle.append(blogH2, headerH1);
+    headerElement.appendChild(blogTitle);
+  } else {
+    headerElement.appendChild(headerH1);
+  }
+
+  const body = document.querySelector("body") as HTMLElement;
+  const mobileNavToggle = document.getElementById("mobile-nav-toggle") as HTMLElement | null;
+  body.classList.remove("no-scroll-fixed");
+  mobileNavToggle?.classList.remove("active");
+
+  nav.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement;
+    if (target.tagName === "A" || target.closest("a")) {
+      body.classList.remove("no-scroll-fixed");
+      mobileNavToggle?.classList.remove("active");
+      nav.classList.remove("active");
+    }
   });
 
-  nav.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    if (target.tagName === 'A' || target.closest('a')) {
-      closeMobileNav();
-    }
+  updateUIBasedOnAuth();
+}
+
+function withHeader<T extends unknown[]>(renderFn: (...args: T) => void) {
+  return (...args: T) => {
+    renderHeader(window.location.pathname);
+    renderFn(...args);
+  };
+}
+
+async function initApp() {
+  await auth.authStateReady();
+  state.setCurrentUser(auth.currentUser);
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const gotToParam = urlParams.get("goto");
+  if (gotToParam) {
+    await goToLink(gotToParam);
+  }
+
+  if (!state.pages) {
+    state.setPages(await getAllPages());
+  }
+
+  renderHeader(window.location.pathname);
+
+  const mobileNavToggle = document.getElementById("mobile-nav-toggle") as HTMLElement | null;
+  const body = document.querySelector("body") as HTMLElement;
+  mobileNavToggle?.addEventListener("click", () => {
+    const currentNav = document.querySelector("header nav") as HTMLElement | null;
+    body.classList.toggle("no-scroll-fixed");
+    mobileNavToggle.classList.toggle("active");
+    currentNav?.classList.toggle("active");
   });
 
   // Footer setup
@@ -91,8 +149,6 @@ async function initApp() {
     footerElement.append(copyright, loginBtn);
   }
 
-  await auth.authStateReady();
-
   if (state.currentUser) {
     try {
       state.setCurrentRole(await getUserRole(state.currentUser.uid));
@@ -105,51 +161,61 @@ async function initApp() {
   updateUIBasedOnAuth();
 
   // Routes
-  router.addRoute('/', () => {
+  router.addRoute("/", withHeader(() => {
     renderPortfolioHome(appElement);
-  });
+  }));
 
-  router.addRoute("/contact", () => {
+  router.addRoute("/blog", withHeader(() => {
+    renderBlog(appElement);
+  }));
+
+  router.addRoute("/blog/:id", withHeader((params) => {
+    renderBlogPost(appElement, params.id);
+  }));
+
+  router.addRoute("/blog/:id/edit", withHeader((params) => {
+    renderBlogPostEditor(appElement, params.id);
+  }));
+
+  router.addRoute("/contact", withHeader(() => {
     renderContactForm(appElement);
-  });
+  }));
 
-  router.addRoute("/portfolio", () => {
+  router.addRoute("/portfolio", withHeader(() => {
     renderPortfolioHome(appElement);
-  });
+  }));
 
-  router.addRoute("/pages", () => {
+  router.addRoute("/pages", withHeader(() => {
     renderPages(appElement);
-  });
+  }));
 
-  router.addRoute("/p4a-pfp-maker", () => {
+  router.addRoute("/p4a-pfp-maker", withHeader(() => {
     renderP4aPfp();
-  })
+  }));
 
-  router.addRoute('/:id/edit', (params) => {
+  router.addRoute("/:id/edit", withHeader((params) => {
     const pageId = params.id;
     renderPageEditor(appElement, pageId);
-  });
+  }));
 
-  router.addRoute('/portfolio/:id/edit', (params) => {
+  router.addRoute("/portfolio/:id/edit", withHeader((params) => {
     const projectID = params.id;
     renderProjectEditor(appElement, projectID);
+  }));
 
-  })
-
-  router.addRoute('/:id', (params) => {
+  router.addRoute("/:id", withHeader((params) => {
     const pageId = params.id;
     renderPublicPageView(appElement, pageId);
-  });
+  }));
 
-  router.addRoute('*', () => {
-    const attemptedPath = window.location.pathname.replace(/^\/+/, '');
-
+  router.addRoute("*", withHeader(() => {
+    const attemptedPath = window.location.pathname.replace(/^\/+/, "");
     renderNotFoundPage(appElement, attemptedPath);
-  });
+  }));
 
-  // Auth stuff
+  // Auth listener
   onAuthStateChanged(auth, async (user) => {
-    if (user?.uid !== state.currentUser.uid) {
+    if (user?.uid !== state.currentUser?.uid) {
       state.setCurrentUser(user);
       state.setCurrentRole(null);
       try {

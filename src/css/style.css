@@ -27,6 +27,12 @@
         --success-background: green;
         --delete-background: #fc6a03;
         --info-background: #006270;
+        --yellow: #d1a700;
+        --brown: #5a2e0c;
+        --lightBrown: #7a684c;
+        --green: #1b4710;
+        --blog-background: #1c1c1c;
+        --blog-main-background: #fff;
     }
 }
 @media (prefers-color-scheme: dark) {
@@ -49,6 +55,12 @@
         --success-background: green;
         --delete-background: #fc6a03;
         --info-background: #006270;
+        --yellow: #d1a700;
+        --brown: #5a2e0c;
+        --lightBrown: #7a684c;
+        --green: #1b4710;
+        --blog-background: #1c1c1c;
+        --blog-main-background: #333;
     }
 }
 
@@ -57,6 +69,10 @@ body {
     color: var(--main-color);
     font-family: "Roboto Slab", serif;
     position: relative;
+}
+
+body.blog {
+    background-color: var(--blog-background) !important;
 }
 
 body.no-scroll-fixed {
@@ -281,7 +297,7 @@ header {
     font-family: "Roboto", sans-serif;
 }
 
-header img {
+.main-logo {
     border: 10px solid white;
 }
 
@@ -443,9 +459,17 @@ footer button {
 
 /* Break points */
 @media (min-width: 1490px) {
-    header h1 {
+    .main-h1 {
         font-size: 8rem;
     }
+
+    .blog-h1 {
+        font-size: 5rem;
+    }
+
+    /* .blog-h2 {
+        font-size: 3rem;
+    } */
 
     header img {
         height: 300px;
@@ -628,7 +652,6 @@ h1.p4a-heading {
     font-size: 50px;
 }
 
-
 #p4a-connected {
     margin-top: 20px;
     border: 3px solid #e2e3e8;
@@ -687,8 +710,12 @@ h1.p4a-heading {
 }
 
 @media (min-width: 1135px) and (max-width: 1489px) {
-    header h1 {
+    .main-h1 {
         font-size: 5rem;
+    }
+
+    .blog-h1 {
+        font-size: 3rem;
     }
 
     header img {
@@ -697,8 +724,12 @@ h1.p4a-heading {
 }
 
 @media (min-width: 910px) and (max-width: 1134px) {
-    header h1 {
+    .main-h1 {
         font-size: 3rem;
+    }
+
+    .blog-h1 {
+        font-size: 2rem;
     }
 
     header img {
@@ -756,8 +787,14 @@ h1.p4a-heading {
         transform: translateY(-13px) rotate(-45deg);
     }
 
-    header h1 {
+    .main-h1 {
         font-size: 3rem;
+    }
+
+    .blog-h1 {
+        font-size: 2rem;
+        background-color: transparent !important;
+        color: var(--brown) !important;
     }
 
     header img {
@@ -797,7 +834,6 @@ h1.p4a-heading {
         margin: 10px;
     }
 }
-
 
 /* Masters timeline */
 
@@ -861,7 +897,8 @@ h1.p4a-heading {
         0 3px 6px rgba(0, 0, 0, 0.23);
 }
 
-.course article p, .course h2 {
+.course article p,
+.course h2 {
     margin: 10px 20px;
 }
 
@@ -877,7 +914,6 @@ h1.p4a-heading {
 ul {
     margin: 5px 25px;
 }
-
 
 @media (max-width: 800px) {
     .left,

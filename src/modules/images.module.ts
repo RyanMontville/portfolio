@@ -1,3 +1,4 @@
+import type { PostImage } from "../models/blogpost.model";
 import { createButton, makeElement } from "./utils.module";
 
 export function createImageCarousel(images: {src: string, alt: string}[]): HTMLElement {
@@ -83,4 +84,66 @@ export function createImageCarousel(images: {src: string, alt: string}[]): HTMLE
     carouselContainer.appendChild(dots);
   }
   return carouselContainer;
+}
+
+export function openLightbox(images: PostImage[], startIndex: number, assetsBaseUrl: string): void {
+    let currentIndex = startIndex;
+
+    const existing = document.getElementById("image-lightbox");
+    if (existing) {
+        existing.remove();
+    }
+
+    const overlay = makeElement("div", "image-lightbox", "lightbox-overlay", null);
+    const dialog = makeElement("div", null, "lightbox-dialog", null);
+    const closeBtn = createButton("×", "button", "lightbox-close", "lightbox-close");
+    const imgEl = document.createElement("img") as HTMLImageElement;
+    imgEl.className = "lightbox-image";
+    const captionEl = makeElement("p", null, "lightbox-caption", null);
+
+    const navRow = makeElement("div", null, "lightbox-nav", null);
+    const prevBtn = createButton("Previous", "button", "lightbox-prev", "");
+    const nextBtn = createButton("Next", "button", "lightbox-next", "");
+    navRow.append(prevBtn, nextBtn);
+
+    function renderSlide(index: number): void {
+        currentIndex = (index + images.length) % images.length;
+        const item = images[currentIndex];
+        imgEl.src = `${assetsBaseUrl}${item.src}`;
+        imgEl.alt = item.caption || "Blog post image";
+        captionEl.textContent = item.caption || "";
+        captionEl.style.display = item.caption ? "block" : "none";
+        const showNav = images.length > 1;
+        navRow.style.display = showNav ? "flex" : "none";
+    }
+
+    function close(): void {
+        document.removeEventListener("keydown", onKeyDown);
+        overlay.remove();
+    }
+
+    function onKeyDown(event: KeyboardEvent): void {
+        if (event.key === "Escape") {
+            close();
+        } else if (event.key === "ArrowRight" && images.length > 1) {
+            renderSlide(currentIndex + 1);
+        } else if (event.key === "ArrowLeft" && images.length > 1) {
+            renderSlide(currentIndex - 1);
+        }
+    }
+
+    closeBtn.addEventListener("click", close);
+    prevBtn.addEventListener("click", () => renderSlide(currentIndex - 1));
+    nextBtn.addEventListener("click", () => renderSlide(currentIndex + 1));
+    overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) {
+            close();
+        }
+    });
+
+    document.addEventListener("keydown", onKeyDown);
+    dialog.append(closeBtn, imgEl, captionEl, navRow);
+    overlay.appendChild(dialog);
+    document.body.appendChild(overlay);
+    renderSlide(currentIndex);
 }

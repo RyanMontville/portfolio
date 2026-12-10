@@ -218,3 +218,9 @@ export async function renderProjectEditor(container: HTMLElement, projectId: str
     main.append(helperBox, editorForm);
     container.appendChild(main);
 }
+
+export async function renderBlogPostEditor(container: HTMLElement, postID: string) {
+    container.innerHTML = "";
+    createMessage({messageBody: `This would be the edit page for ${postID}`, location: "main-message", type: "info"})
+    
+}
