@@ -148,7 +148,7 @@ export function openLightbox(images: PostImage[], startIndex: number, assetsBase
     renderSlide(currentIndex);
 }
 
-const IMAGE_CLASS_OPTIONS = ["medium", "large", "small", "full-width"];
+const IMAGE_CLASS_OPTIONS = ["full", "half", "row-four", "medium", "gallery"];
 
 export interface ImagesEditorController {
   element: HTMLElement;
