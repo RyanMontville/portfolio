@@ -31,10 +31,36 @@ function generateSlug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-function formatPostDate(value: Timestamp | Date | null | undefined): string {
+export function formatPostDate(
+    value: Timestamp | Date | string | number | { seconds: number; nanoseconds?: number } | null | undefined
+): string {
     if (!value) return "";
 
-    const date = value instanceof Timestamp ? value.toDate() : value;
+    let date: Date;
+
+    if (value instanceof Timestamp) {
+        date = value.toDate();
+    } else if (value instanceof Date) {
+        date = value;
+    } else if (typeof value === "object" && "seconds" in value && typeof value.seconds === "number") {
+        date = new Date(value.seconds * 1000 + Math.floor((value.nanoseconds ?? 0) / 1e6));
+    } else if (typeof value === "string") {
+        // Parse YYYY-MM-DD as local time so US timezones do not shift back one day
+        const isoDateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+        if (isoDateOnly) {
+            const year = Number(isoDateOnly[1]);
+            const month = Number(isoDateOnly[2]) - 1;
+            const day = Number(isoDateOnly[3]);
+            date = new Date(year, month, day);
+        } else {
+            date = new Date(value);
+        }
+    } else if (typeof value === "number") {
+        date = new Date(value);
+    } else {
+        return "";
+    }
+
     if (Number.isNaN(date.getTime())) return "";
 
     return date.toLocaleDateString("en-US", {

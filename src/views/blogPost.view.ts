@@ -1,7 +1,8 @@
 import type { BlogPost, PostImage } from "../models/blogpost.model";
 import { openLightbox } from "../modules/images.module";
 import { state } from "../modules/state.module";
-import { createMessage, makeElement } from "../modules/utils.module";
+import { createButton, createMessage, makeElement } from "../modules/utils.module";
+import { router } from "../router";
 import { getBlogPostByID } from "../services/firebase/db";
 
 const ASSETS_BASE_URL = "https://raw.githubusercontent.com/RyanMontville/blog-assets/refs/heads/main/";
@@ -60,5 +61,10 @@ export async function renderBlogPost(container: HTMLElement, postID: string) {
 
     article.append(postHeader, bodyEl, firstImages);
     main.appendChild(article);
+    if (state.currentRole === "admin") {
+        const editPostBtn = createButton("Edit Post", "button", "edit-btn", "", "edit");
+        editPostBtn.addEventListener("click", () => router.navigateTo(`/blog/${post["id"]}/edit`));
+        main.appendChild(editPostBtn);
+    }
     container.appendChild(main);
 }

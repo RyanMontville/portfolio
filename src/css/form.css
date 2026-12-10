@@ -10,6 +10,10 @@ textarea {
     min-height: 300px;
 }
 
+.title-input {
+  font-size: 25px;
+}
+
 .button-row {
   display: flex;
   justify-content: space-between;

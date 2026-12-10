@@ -1,9 +1,12 @@
+import { BlogPost } from '../models/blogpost.model';
 import type { Page } from '../models/page.model';
 import { Project } from '../models/project.model';
+import { renderImagesEditor } from '../modules/images.module';
 import { openSkillsModal, renderSkillsRow } from '../modules/skills.module';
 import { state } from '../modules/state.module';
+import { openTagsModal, renderTagsRow } from '../modules/tags.module';
 import { createButton, createInput, createMessage, createSelect, makeElement } from '../modules/utils.module';
-import { getAllPages, getAllProjects, getProjectById, updatePage, updateProject } from '../services/firebase/db';
+import { getAllBlogPosts, getAllPages, getAllProjects, getProjectById, updateBlogPost, updatePage, updateProject } from '../services/firebase/db';
 import { renderNotFoundPage } from './notFound.view';
 
 async function handlePageSubmit(formElement: HTMLFormElement, pageId: string) {
@@ -38,7 +41,7 @@ async function handlePageSubmit(formElement: HTMLFormElement, pageId: string) {
         createMessage({ messageBody: `${titleInput.toString().trim()} updated`, location: "main-message", type: "check_circle", autoCloseSeconds: 5 });
         state.setPages(await getAllPages());
     } else {
-        createMessage({messageBody: "Denied. Insufficient Permissions", location: "main-message", type: "error"});
+        createMessage({ messageBody: "Denied. Insufficient Permissions", location: "main-message", type: "error" });
     }
 }
 
@@ -91,7 +94,7 @@ async function handleProjectSubmit(formElement: HTMLFormElement, projectId: stri
         createMessage({ messageBody: `${titleVale.toString().trim()} updated`, location: "main-message", type: "check_circle", autoCloseSeconds: 5 });
         state.setProjects(await getAllProjects());
     } else {
-        createMessage({messageBody: "Denied. Insufficient Permissions", location: "main-message", type: "error"});
+        createMessage({ messageBody: "Denied. Insufficient Permissions", location: "main-message", type: "error" });
     }
 
 }
@@ -101,7 +104,7 @@ export async function renderPageEditor(container: HTMLElement, pageId: string | 
     let error: boolean = false;
     const main = makeElement("main", null, null, null);
     const editorForm = makeElement("form", "editor-form", null, null) as HTMLFormElement;
-    const titleInput = createInput({ id: "title-input", type: "text", placeholder: "Page Title..." })
+    const titleInput = createInput({ id: "title-input", type: "text", placeholder: "Page Title...", class: "title-input" });
     const checkboxDiv = document.createElement("div");
     checkboxDiv.style.display = "flex";
     const checkboxLabel = makeElement("label", null, null, "Include page in nav");
@@ -166,7 +169,7 @@ export async function renderProjectEditor(container: HTMLElement, projectId: str
 <hr>
     `;
     const editorForm = makeElement("form", "editor-form", null, null) as HTMLFormElement;
-    const titleInput = createInput({ id: "title", placeholder: "Project Title", type: "text" });
+    const titleInput = createInput({ id: "title", placeholder: "Project Title", type: "text", class: "title-input" });
     const dateInput = createInput({ id: "date-published", type: "date", placeholder: "Date Published" });
     let currentProjectSkills: string[] = [];
     let skillsContainer = makeElement("div", "skills-list", null, null);
@@ -221,6 +224,133 @@ export async function renderProjectEditor(container: HTMLElement, projectId: str
 
 export async function renderBlogPostEditor(container: HTMLElement, postID: string) {
     container.innerHTML = "";
-    createMessage({messageBody: `This would be the edit page for ${postID}`, location: "main-message", type: "info"})
-    
+
+    try {
+        if (state.blogPosts.length === 0) {
+            const loadedPosts = await getAllBlogPosts();
+            state.setBlogPosts(loadedPosts);
+        }
+
+        const postToEdit: BlogPost | undefined = state.blogPosts.find((post) => post["id"] === postID);
+        if (!postToEdit) {
+            createMessage({
+                messageBody: `Blog post "${postID}" was not found.`,
+                location: "main-message",
+                type: "error",
+            });
+            return;
+        }
+
+        let currentPostTags: string[] = [...(postToEdit["tags"] ?? [])];
+
+        const main = document.createElement("main");
+        const editPostForm = makeElement("form", "edit-post-form", "card", null) as HTMLFormElement;
+
+        const titleInput = createInput({
+            id: "title",
+            placeholder: "Project Title",
+            type: "text",
+            class: "title-input",
+        }) as HTMLInputElement;
+
+        const dateInput = createInput({
+            id: "date-published",
+            type: "date",
+            placeholder: "Date Published",
+        }) as HTMLInputElement;
+
+        const badgeInput = createInput({
+            id: "badge",
+            placeholder: "Badge Path",
+            type: "text",
+        }) as HTMLInputElement;
+        if (postToEdit["badge"]?.trim() !== "") {
+            badgeInput.value = postToEdit["badge"];
+        }
+
+        titleInput.value = postToEdit["title"] ?? "";
+        const parsedDate = new Date(postToEdit["date"]);
+        if (!Number.isNaN(parsedDate.getTime())) {
+            dateInput.valueAsDate = parsedDate;
+        }
+
+        let tagsRow = renderTagsRow(currentPostTags, false);
+        tagsRow.style.margin = "15px 0";
+        const editTagsBtn = createButton("Edit Tags", "button", "edit-tags-btn", "", "edit");
+
+        editTagsBtn.addEventListener("click", async (e) => {
+            e.preventDefault();
+            const updatedTags = await openTagsModal(currentPostTags);
+            if (updatedTags !== null) {
+                currentPostTags = updatedTags;
+                const nextTagsRow = renderTagsRow(currentPostTags, false);
+                tagsRow.replaceWith(nextTagsRow);
+                tagsRow = nextTagsRow;
+            }
+        });
+
+        const bodyTextarea = makeElement("textarea", "body-textarea", null, null) as HTMLTextAreaElement;
+        bodyTextarea.name = "body-textarea";
+        bodyTextarea.placeholder = "Post body raw HTML";
+        bodyTextarea.value = postToEdit["body"] ?? "";
+
+        const imagesEditor = renderImagesEditor(postToEdit["images"] ?? []);
+
+        const saveBtn = createButton("Save Post", "submit", "save-post-btn", "accent-button");
+        editPostForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const updatedPostData = new BlogPost(
+                postToEdit.id,
+                titleInput.value.trim(),
+                new Date(dateInput.value),
+                badgeInput.value.trim(),
+                bodyTextarea.value,
+                imagesEditor.getImages(),
+                currentPostTags
+            );
+
+            console.log("Saving post:", postToEdit["id"], updatedPostData);
+            const updatedPost = await updateBlogPost(updatedPostData);
+            const postInstance =
+                updatedPost instanceof BlogPost
+                    ? updatedPost
+                    : new BlogPost(
+                        postToEdit.id,
+                        titleInput.value.trim(),
+                        new Date(dateInput.value),
+                        badgeInput.value.trim(),
+                        bodyTextarea.value,
+                        imagesEditor.getImages(),
+                        currentPostTags
+                    );
+            if (state.blogPosts.some((item) => item.id === postInstance.id)) {
+                state.updateBlogPost(postInstance);
+            } else {
+                state.addBlogPost(postInstance);
+            }
+            createMessage({ messageBody: `${postToEdit["title"]} Updated!`, location: "main-message", type: "check_circle", autoCloseSeconds: 10 });
+
+        });
+
+        editPostForm.append(
+            titleInput,
+            dateInput,
+            badgeInput,
+            tagsRow,
+            editTagsBtn,
+            bodyTextarea,
+            imagesEditor.element,
+            saveBtn
+        );
+
+        main.appendChild(editPostForm);
+        container.appendChild(main);
+    } catch (err: any) {
+        createMessage({
+            messageBody: err?.message ?? String(err),
+            location: "main-message",
+            type: "error",
+        });
+    }
 }

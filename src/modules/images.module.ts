@@ -147,3 +147,140 @@ export function openLightbox(images: PostImage[], startIndex: number, assetsBase
     document.body.appendChild(overlay);
     renderSlide(currentIndex);
 }
+
+const IMAGE_CLASS_OPTIONS = ["medium", "large", "small", "full-width"];
+
+export interface ImagesEditorController {
+  element: HTMLElement;
+  getImages: () => PostImage[];
+}
+
+export function renderImagesEditor(initialImages: PostImage[] = []): ImagesEditorController {
+  let images: PostImage[] = initialImages.map((img) => ({
+    src: img.src ?? "",
+    caption: img.caption ?? "",
+    class: img.class ?? "medium",
+  }));
+
+  const wrapper = makeElement("section", "post-images-editor", "images-editor", null);
+
+  const headerRow = makeElement("div", null, "images-editor-header", null);
+  const heading = makeElement("h3", null, null, "Post Images");
+  const addImageBtn = createButton("Add Image", "button", "add-image-btn", "", "add");
+  headerRow.append(heading, addImageBtn);
+
+  const listContainer = makeElement("div", "images-list", "images-list", null);
+
+  const renderList = () => {
+    listContainer.innerHTML = "";
+
+    if (images.length === 0) {
+      const emptyNote = makeElement("p", null, "empty-images-note", "No images added yet.");
+      listContainer.appendChild(emptyNote);
+      return;
+    }
+
+    images.forEach((imgItem, index) => {
+      const row = makeElement("div", null, "image-item-row", null);
+
+      const srcLabel = document.createElement("label");
+      srcLabel.textContent = "src";
+      const srcInput = document.createElement("input");
+      srcInput.type = "text";
+      srcInput.placeholder = "e.g. trip-2026/trail.jpg";
+      srcInput.value = imgItem.src;
+      srcInput.addEventListener("input", () => {
+        images[index].src = srcInput.value;
+      });
+      srcLabel.appendChild(srcInput);
+
+      const captionLabel = document.createElement("label");
+      captionLabel.textContent = "caption";
+      const captionInput = document.createElement("input");
+      captionInput.type = "text";
+      captionInput.placeholder = "Caption text";
+      captionInput.value = imgItem.caption;
+      captionInput.addEventListener("input", () => {
+        images[index].caption = captionInput.value;
+      });
+      captionLabel.appendChild(captionInput);
+
+      const classLabel = document.createElement("label");
+      classLabel.textContent = "class";
+      const classSelect = document.createElement("select");
+
+      const availableClasses = Array.from(
+        new Set([...IMAGE_CLASS_OPTIONS, imgItem.class].filter(Boolean))
+      );
+
+      availableClasses.forEach((clsName) => {
+        const option = document.createElement("option");
+        option.value = clsName;
+        option.textContent = clsName;
+        option.selected = imgItem.class === clsName;
+        classSelect.appendChild(option);
+      });
+
+      classSelect.addEventListener("change", () => {
+        images[index].class = classSelect.value;
+      });
+      classLabel.appendChild(classSelect);
+
+      const actions = makeElement("div", null, "image-item-actions", null);
+
+      const moveUpBtn = createButton("Up", "button", "move-up-btn", "") as HTMLButtonElement;
+      moveUpBtn.disabled = index === 0;
+      moveUpBtn.addEventListener("click", () => {
+        if (index === 0) return;
+        [images[index - 1], images[index]] = [images[index], images[index - 1]];
+        renderList();
+      });
+
+      const moveDownBtn = createButton("Down", "button", "move-down-btn", "") as HTMLButtonElement;
+      moveDownBtn.disabled = index === images.length - 1;
+      moveDownBtn.addEventListener("click", () => {
+        if (index === images.length - 1) return;
+        [images[index], images[index + 1]] = [images[index + 1], images[index]];
+        renderList();
+      });
+
+      const removeBtn = createButton("Remove", "button", "remove-image-btn", "", "delete");
+      removeBtn.addEventListener("click", () => {
+        images.splice(index, 1);
+        renderList();
+      });
+
+      actions.append(moveUpBtn, moveDownBtn, removeBtn);
+      row.append(srcLabel, captionLabel, classLabel, actions);
+      listContainer.appendChild(row);
+    });
+  };
+
+  addImageBtn.addEventListener("click", () => {
+    images.push({
+      src: "",
+      caption: "",
+      class: "medium",
+    });
+    renderList();
+
+    const rows = listContainer.querySelectorAll<HTMLElement>(".image-item-row");
+    const lastRowSrcInput = rows[rows.length - 1]?.querySelector<HTMLInputElement>("input[type='text']");
+    lastRowSrcInput?.focus();
+  });
+
+  renderList();
+  wrapper.append(headerRow, listContainer);
+
+  return {
+    element: wrapper,
+    getImages: () =>
+      images
+        .map((img) => ({
+          src: img.src.trim(),
+          caption: img.caption.trim(),
+          class: img.class.trim() || "medium",
+        }))
+        .filter((img) => img.src.length > 0),
+  };
+}
