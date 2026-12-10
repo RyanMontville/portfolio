@@ -300,37 +300,58 @@ export async function renderBlogPostEditor(container: HTMLElement, postID: strin
         editPostForm.addEventListener("submit", async (e) => {
             e.preventDefault();
 
+            if (state.currentRole !== "admin") {
+                createMessage({
+                    messageBody: "Denied. Insufficient Permissions",
+                    location: "main-message",
+                    type: "error",
+                });
+                return;
+            }
+
+            const title = titleInput.value.trim();
+            if (!title) {
+                createMessage({
+                    messageBody: "Please do not leave the title blank",
+                    location: "main-message",
+                    type: "error",
+                });
+                return;
+            }
+
+            const rawDate = dateInput.value
+                ? new Date(`${dateInput.value}T00:00:00`)
+                : new Date(postToEdit["date"]);
+            const validDate = Number.isNaN(rawDate.getTime()) ? new Date() : rawDate;
+
+            const finalImages = imagesEditor.getImages();
+
             const updatedPostData = new BlogPost(
                 postToEdit.id,
-                titleInput.value.trim(),
-                new Date(dateInput.value),
+                title,
+                validDate,
                 badgeInput.value.trim(),
                 bodyTextarea.value,
-                imagesEditor.getImages(),
-                currentPostTags
+                finalImages,
+                [...currentPostTags]
             );
 
-            console.log("Saving post:", postToEdit["id"], updatedPostData);
-            const updatedPost = await updateBlogPost(updatedPostData);
+            const savedResult = await updateBlogPost(updatedPostData);
             const postInstance =
-                updatedPost instanceof BlogPost
-                    ? updatedPost
-                    : new BlogPost(
-                        postToEdit.id,
-                        titleInput.value.trim(),
-                        new Date(dateInput.value),
-                        badgeInput.value.trim(),
-                        bodyTextarea.value,
-                        imagesEditor.getImages(),
-                        currentPostTags
-                    );
+                savedResult instanceof BlogPost ? savedResult : updatedPostData;
+
             if (state.blogPosts.some((item) => item.id === postInstance.id)) {
                 state.updateBlogPost(postInstance);
             } else {
                 state.addBlogPost(postInstance);
             }
-            createMessage({ messageBody: `${postToEdit["title"]} Updated!`, location: "main-message", type: "check_circle", autoCloseSeconds: 10 });
 
+            createMessage({
+                messageBody: `${postInstance.title} Updated!`,
+                location: "main-message",
+                type: "check_circle",
+                autoCloseSeconds: 10,
+            });
         });
 
         editPostForm.append(
