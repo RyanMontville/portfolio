@@ -172,12 +172,10 @@ header #site-title h2 {
 }
 
 .gallery-container img.medium {
-    height: 180px;
-    width: auto;
-    max-width: 100%;
-    object-fit: cover;
-    flex-shrink: 1;
-    min-width: 0;
+    flex: 0 1 calc(20% - 6px);
+    width: calc(20% - 6px);
+    max-width: calc(20% - 6px);
+    height: auto;
 }
 
 .gallery-container:has(img.gallery) {

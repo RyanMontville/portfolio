@@ -168,6 +168,7 @@ async function initApp() {
   router.addRoute("/blog", withHeader(() => {
     renderBlog(appElement);
   }));
+  router.addRoute("/disney", withHeader(() => window.location.href = "/blog"));
 
   router.addRoute("/blog/:id", withHeader((params) => {
     renderBlogPost(appElement, params.id);
