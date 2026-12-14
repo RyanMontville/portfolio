@@ -294,17 +294,16 @@ footer {
         flex-direction: column;
     }
 
-    header #site-title h1 {
+    .blog-h1 {
         margin-left: 0;
         background-color: var(--yellow);
         color: var(--brown);
-        font-size: 35px;
+        font-size: 33px;
         font-weight: 900;
     }
 
-    header #site-title h2 {
-        font-size: 20px;
-        text-align: left;
+    .blog-h2 {
+        font-size: 30px;
     }
 
     #menu-toggle {
@@ -341,4 +340,9 @@ footer {
 .lb-container,
 .lb-outerContainer {
     background-color: var(--main-background);
+}
+
+#search-form {
+    display: flex;
+    align-items: center;
 }

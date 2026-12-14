@@ -2,7 +2,7 @@ import { router } from './router';
 import { renderPortfolioHome } from './views/portfolio.view';
 import { renderBlogPostEditor, renderPageEditor, renderProjectEditor } from './views/editor.view';
 import { auth } from './services/firebase/firebase';
-import { createLink, createMessage, makeElement } from './modules/utils.module';
+import { createButton, createInput, createLink, createMessage, makeElement } from './modules/utils.module';
 import { getUserRole, logoutUser, loginWithGoogle } from './services/firebase/authService';
 import { onAuthStateChanged } from 'firebase/auth';
 import { renderPages } from './views/pages.view';
@@ -81,7 +81,16 @@ function renderHeader(pathname: string = window.location.pathname): void {
   if (blogMode) {
     const blogTitle = makeElement("div", null, "site-title-text", null);
     const blogH2 = makeElement("H2", null, "blog-h2", "Ryan Montville");
-    blogTitle.append(blogH2, headerH1);
+    const searchForm = makeElement("form", "search-form", null, null) as HTMLFormElement;
+    const searchBar = createInput({id: "search-bar", type: "text", placeholder: "Search Posts..."});
+    const searchButton = createButton("", "submit", "submit", "", "search");
+    searchForm.append(searchBar, searchButton);
+    searchForm.addEventListener("submit", () => {
+      const formData = new FormData(searchForm);
+      const searchTerm = formData.get("search-bar");
+      if (searchTerm) router.navigateTo(`/blog?query=${searchTerm.toString()}`);
+    });
+    blogTitle.append(blogH2, headerH1, searchForm);
     headerElement.appendChild(blogTitle);
   } else {
     headerElement.appendChild(headerH1);

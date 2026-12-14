@@ -7,6 +7,33 @@ import { router } from "../router";
 import { getAllBlogPosts } from "../services/firebase/db";
 import htmlContent from "./blog.html?raw";
 
+function normalizePhrase(text: string): string {
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+export function searchBlogPosts(posts: BlogPost[], rawQuery: string): BlogPost[] {
+  const phrase = normalizePhrase(rawQuery);
+  if (!phrase) {
+    return posts;
+  }
+
+  return posts.filter((post) => {
+    const titleText = normalizePhrase(post.title ?? "");
+    const bodyText = normalizePhrase(post.body ?? "");
+    const tagsText = normalizePhrase((post.tags ?? []).join(" "));
+
+    return (
+      titleText.includes(phrase) ||
+      bodyText.includes(phrase) ||
+      tagsText.includes(phrase)
+    );
+  });
+}
+
 export async function renderBlog(container: HTMLElement) {
     container.innerHTML = htmlContent;
     document.title = "My Adventure Blog | Ryan Montville";
@@ -22,6 +49,7 @@ export async function renderBlog(container: HTMLElement) {
             createMessage({ messageBody: error, location: "main-message", type: "error" });
         }
     }
+
     let filteredPosts = blogPosts;
     const main = document.querySelector("main") as HTMLElement;
     const adminBar = document.getElementById("admin-bar") as HTMLElement;
@@ -55,10 +83,15 @@ export async function renderBlog(container: HTMLElement) {
 
     const urlParams = new URLSearchParams(window.location.search);
     const tag = urlParams.get("tag");
+    const query = urlParams.get("query");
     if (tag) {
         filterBar.classList.remove("hide");
         filteredPosts = blogPosts.filter(post => post["tags"].includes(tag));
         filterText.textContent = `Showing ${filteredPosts.length} ${tag} post${filteredPosts.length !== 1 ? "s" : ""}`;
+    } else if (query) {
+        filterBar.classList.remove("hide");
+       filteredPosts = searchBlogPosts(state.blogPosts, query);
+       filterText.textContent = `${filteredPosts.length} result${filteredPosts.length === 1 ? "" : "s"} matching the term "${query}"`;
     } else {
         filterBar.classList.add("hide");
     }
