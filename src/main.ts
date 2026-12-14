@@ -70,9 +70,10 @@ function renderHeader(pathname: string = window.location.pathname): void {
   const headerH1 = makeElement(
     "h1",
     null,
-    blogMode ? "blog-h1" : "main-h1",
-    blogMode ? "My Adventure Blog" : "Ryan Montville"
+    blogMode ? "blog-h2" : "main-h1",
+    "Ryan Montville"
   );
+  headerH1.addEventListener("click", () => router.navigateTo("/"));
 
   headerElement.style.backgroundColor = blogMode ? "var(--yellow)" : "var(--header-background)";
 
@@ -80,7 +81,8 @@ function renderHeader(pathname: string = window.location.pathname): void {
 
   if (blogMode) {
     const blogTitle = makeElement("div", null, "site-title-text", null);
-    const blogH2 = makeElement("H2", null, "blog-h2", "Ryan Montville");
+    const blogH2 = makeElement("H2", null, "blog-h1", "My Adventure Blog");
+    blogH2.addEventListener("click", () => router.navigateTo("/blog"));
     const searchForm = makeElement("form", "search-form", null, null) as HTMLFormElement;
     const searchBar = createInput({id: "search-bar", type: "text", placeholder: "Search Posts..."});
     const searchButton = createButton("", "submit", "submit", "", "search");
@@ -90,7 +92,7 @@ function renderHeader(pathname: string = window.location.pathname): void {
       const searchTerm = formData.get("search-bar");
       if (searchTerm) router.navigateTo(`/blog?query=${searchTerm.toString()}`);
     });
-    blogTitle.append(blogH2, headerH1, searchForm);
+    blogTitle.append(headerH1, blogH2, searchForm);
     headerElement.appendChild(blogTitle);
   } else {
     headerElement.appendChild(headerH1);

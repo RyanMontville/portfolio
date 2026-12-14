@@ -1,42 +1,3 @@
-/* .title-link {
-    color: var(--yellow);
-    text-decoration: none;
-}
-
-.tag-link {
-    color: black;
-    text-decoration: none;
-}
-
-header {
-    background-color: var(--yellow);
-    padding: 10px;
-    position: relative;
-}
-
-header #site-title {
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-}
-
-header #site-title img {
-    height: 150px;
-    position: relative;
-    z-index: 2;
-}
-
-.site-title-text {
-    margin-top: 15px;
-}
-
-
-
-header #site-title h2 {
-    font-family: "Gloria Hallelujah", cursive;
-    text-align: center;
-} */
-
 .blog-h1 {
     background-color: var(--brown);
     color: var(--yellow);
@@ -46,6 +7,7 @@ header #site-title h2 {
     font-size: 50px;
     position: relative;
     z-index: 1;
+    cursor: pointer;
 }
 
 .blog-h2 {
@@ -53,6 +15,7 @@ header #site-title h2 {
     text-align: center;
     color: #000;
     font-size: 3rem;
+    cursor: pointer;
 }
 
 .blog-logo {

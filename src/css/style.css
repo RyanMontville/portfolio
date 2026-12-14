@@ -209,6 +209,10 @@ header {
     min-height: 210px;
 }
 
+header h1 {
+    cursor: pointer;
+}
+
 main {
     grid-area: main;
 }
